@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardcopy — Local Audio Transcription for macOS</title>
+    <meta name="description" content="Secure, local audio recording and transcription. No cloud. No accounts. Your data stays on your Mac.">
+    <style>
+        :root {
+            --gunmetal: #212933;
+            --gunmetal-light: #2B3338;
+            --terminal-green: #00FF66;
+            --terminal-green-dim: rgba(0, 255, 102, 0.15);
+            --text-primary: #E8E8E8;
+            --text-secondary: #888;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+            background: var(--gunmetal);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header */
+        header {
+            padding: 24px 0;
+            border-bottom: 1px solid var(--gunmetal-light);
+        }
+
+        .logo {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: var(--terminal-green);
+        }
+
+        /* Hero */
+        .hero {
+            padding: 120px 0 80px;
+            text-align: center;
+        }
+
+        .hero-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--terminal-green-dim);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 32px;
+        }
+
+        .hero-icon svg {
+            width: 40px;
+            height: 40px;
+            fill: var(--terminal-green);
+        }
+
+        h1 {
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            margin-bottom: 16px;
+        }
+
+        .tagline {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 48px;
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 32px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--terminal-green);
+            color: var(--gunmetal);
+        }
+
+        .btn-primary:hover {
+            background: #00CC52;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--gunmetal-light);
+            color: var(--text-primary);
+            border: 1px solid #444;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--terminal-green);
+        }
+
+        /* App Preview */
+        .preview {
+            padding: 60px 0;
+        }
+
+        .preview-window {
+            background: var(--gunmetal-light);
+            border-radius: 12px;
+            border: 1px solid #3a3f44;
+            overflow: hidden;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+        }
+
+        .window-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: #1a1f24;
+            border-bottom: 1px solid #3a3f44;
+        }
+
+        .window-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .window-dot.red { background: #ff5f56; }
+        .window-dot.yellow { background: #ffbd2e; }
+        .window-dot.green { background: #27ca40; }
+
+        .window-title {
+            flex: 1;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+        }
+
+        .window-content {
+            padding: 48px;
+        }
+
+        .mock-ui {
+            text-align: center;
+        }
+
+        .mock-icon {
+            width: 64px;
+            height: 64px;
+            background: var(--terminal-green-dim);
+            border-radius: 12px;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mock-icon svg {
+            width: 32px;
+            height: 32px;
+            fill: var(--terminal-green);
+        }
+
+        .mock-title {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            margin-bottom: 8px;
+        }
+
+        .mock-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        .mock-features {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 320px;
+            margin: 0 auto;
+        }
+
+        .mock-feature {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 6px;
+            text-align: left;
+        }
+
+        .mock-feature-icon {
+            color: var(--terminal-green);
+            font-size: 16px;
+        }
+
+        .mock-feature-text {
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .mock-feature-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            letter-spacing: 0;
+        }
+
+        /* Features */
+        .features {
+            padding: 80px 0;
+        }
+
+        .section-label {
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: var(--terminal-green);
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 48px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: var(--gunmetal-light);
+            border-radius: 8px;
+            padding: 32px;
+            border: 1px solid #3a3f44;
+        }
+
+        .feature-card h3 {
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .feature-card h3 span {
+            color: var(--terminal-green);
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* How it works */
+        .how-it-works {
+            padding: 80px 0;
+            border-top: 1px solid var(--gunmetal-light);
+        }
+
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .step {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            width: 48px;
+            height: 48px;
+            background: var(--terminal-green-dim);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--terminal-green);
+            flex-shrink: 0;
+        }
+
+        .step-content h3 {
+            font-size: 16px;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .step-content p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .hotkey {
+            display: inline-flex;
+            gap: 4px;
+            margin-top: 12px;
+        }
+
+        .key {
+            background: var(--gunmetal-light);
+            border: 1px solid var(--terminal-green);
+            border-opacity: 0.5;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        /* Ethos */
+        .ethos {
+            padding: 80px 0;
+            border-top: 1px solid var(--gunmetal-light);
+        }
+
+        .ethos-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 64px;
+            align-items: center;
+        }
+
+        .ethos-content p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 24px;
+        }
+
+        .ethos-content strong {
+            color: var(--text-primary);
+        }
+
+        .ethos-visual {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .data-flow {
+            background: var(--gunmetal-light);
+            border-radius: 12px;
+            padding: 32px;
+            border: 1px solid #3a3f44;
+        }
+
+        .data-flow-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .flow-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 0;
+        }
+
+        .flow-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--terminal-green-dim);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .flow-icon svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--terminal-green);
+        }
+
+        .flow-icon.blocked {
+            background: rgba(255, 80, 80, 0.15);
+        }
+
+        .flow-icon.blocked svg {
+            fill: #ff5050;
+        }
+
+        .flow-text {
+            font-size: 13px;
+            letter-spacing: 1px;
+        }
+
+        .flow-arrow {
+            color: var(--terminal-green);
+            font-size: 18px;
+            padding-left: 18px;
+        }
+
+        .flow-arrow.blocked {
+            color: #ff5050;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .ethos-grid {
+                grid-template-columns: 1fr;
+                gap: 48px;
+            }
+        }
+
+        /* Download */
+        .download {
+            padding: 80px 0;
+            text-align: center;
+            border-top: 1px solid var(--gunmetal-light);
+        }
+
+        .download h2 {
+            margin-bottom: 16px;
+        }
+
+        .download p {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+
+        .system-req {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 24px;
+        }
+
+        /* Footer */
+        footer {
+            padding: 48px 0;
+            border-top: 1px solid var(--gunmetal-light);
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-bottom: 24px;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: var(--terminal-green);
+        }
+
+        .copyright {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 32px;
+                letter-spacing: 4px;
+            }
+
+            .hero {
+                padding: 80px 0 60px;
+            }
+
+            .window-content {
+                padding: 32px 24px;
+            }
+
+            .step {
+                flex-direction: column;
+                gap: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">HARDCOPY</div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <div class="hero-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 9.94L8.5 9.5l-1.41 1.41 3.85 3.85 6.56-6.56-1.41-1.41-5.15 5.15z"/>
+                </svg>
+            </div>
+            <h1>HARDCOPY</h1>
+            <p class="tagline">Local transcription for the self-sovereign</p>
+            <div class="cta-group">
+                <a href="#download" class="btn btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 18c-4.418 0-8-3.582-8-8s3.582-8 8-8 8 3.582 8 8-3.582 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                    </svg>
+                    DOWNLOAD FOR MAC
+                </a>
+                <a href="https://github.com/wildkingsalmon/hardcopy" class="btn btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                    </svg>
+                    VIEW SOURCE
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="preview">
+        <div class="container">
+            <div class="preview-window">
+                <div class="window-header">
+                    <div class="window-dot red"></div>
+                    <div class="window-dot yellow"></div>
+                    <div class="window-dot green"></div>
+                    <div class="window-title">HARDCOPY SETUP</div>
+                    <div style="width: 52px;"></div>
+                </div>
+                <div class="window-content">
+                    <div class="mock-ui">
+                        <div class="mock-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                            </svg>
+                        </div>
+                        <div class="mock-title">HARDCOPY</div>
+                        <div class="mock-subtitle">Secure local transcription</div>
+                        <div class="mock-features">
+                            <div class="mock-feature">
+                                <span class="mock-feature-icon">&#9632;</span>
+                                <div>
+                                    <div class="mock-feature-text">LOCAL PROCESSING</div>
+                                    <div class="mock-feature-desc">Audio never leaves your device</div>
+                                </div>
+                            </div>
+                            <div class="mock-feature">
+                                <span class="mock-feature-icon">&#9632;</span>
+                                <div>
+                                    <div class="mock-feature-text">ZERO CLOUD</div>
+                                    <div class="mock-feature-desc">No accounts, no telemetry</div>
+                                </div>
+                            </div>
+                            <div class="mock-feature">
+                                <span class="mock-feature-icon">&#9632;</span>
+                                <div>
+                                    <div class="mock-feature-text">YOUR DATA</div>
+                                    <div class="mock-feature-desc">Plain markdown files you control</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="container">
+            <div class="section-label">FEATURES</div>
+            <h2>WHAT IT DOES</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3><span>&#9632;</span> RECORD</h3>
+                    <p>Capture audio from your microphone or system audio. Record meetings, calls, voice notes—anything.</p>
+                </div>
+                <div class="feature-card">
+                    <h3><span>&#9632;</span> TRANSCRIBE</h3>
+                    <p>Whisper AI runs entirely on your Mac. No internet required. Your audio never leaves your machine.</p>
+                </div>
+                <div class="feature-card">
+                    <h3><span>&#9632;</span> SUMMARIZE</h3>
+                    <p>Optional AI summaries via Claude API. You provide your own key. We never see your data.</p>
+                </div>
+                <div class="feature-card">
+                    <h3><span>&#9632;</span> OWN</h3>
+                    <p>Everything saves as plain markdown in ~/Hardcopy. Portable. Searchable. Yours forever.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="how-it-works">
+        <div class="container">
+            <div class="section-label">WORKFLOW</div>
+            <h2>HOW IT WORKS</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>PRESS THE HOTKEY</h3>
+                        <p>Toggle recording from anywhere with a global keyboard shortcut.</p>
+                        <div class="hotkey">
+                            <span class="key">&#8984;</span>
+                            <span class="key">&#8679;</span>
+                            <span class="key">H</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>RECORDING RUNS IN BACKGROUND</h3>
+                        <p>A subtle menu bar indicator shows you're recording. Continue your meeting, call, or work normally.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>AUTOMATIC TRANSCRIPTION</h3>
+                        <p>When you stop, Whisper transcribes locally. No upload. No waiting for cloud processing.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3>MARKDOWN OUTPUT</h3>
+                        <p>Clean transcript saved to ~/Hardcopy/transcripts. Works with Obsidian, Notion, or any text editor.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ethos">
+        <div class="container">
+            <div class="section-label">PHILOSOPHY</div>
+            <h2>WHY LOCAL?</h2>
+            <div class="ethos-grid">
+                <div class="ethos-content">
+                    <p>Every cloud transcription service has access to your audio. Your meetings. Your private conversations. Your medical appointments. Your therapy sessions.</p>
+                    <p><strong>We think that's insane.</strong></p>
+                    <p>Hardcopy runs Whisper AI directly on your Mac's Apple Silicon. Your audio never touches a server. There's no account to create. No data to leak. No terms of service granting rights to your recordings.</p>
+                    <p>The code is open source. You can verify exactly what it does. Build it yourself if you want.</p>
+                    <p><strong>Your voice. Your data. Your machine. That's it.</strong></p>
+                </div>
+                <div class="ethos-visual">
+                    <div class="data-flow">
+                        <div class="data-flow-label">YOUR DATA FLOW</div>
+                        <div class="flow-item">
+                            <div class="flow-icon">
+                                <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+                            </div>
+                            <span class="flow-text">YOUR VOICE</span>
+                        </div>
+                        <div class="flow-arrow">↓</div>
+                        <div class="flow-item">
+                            <div class="flow-icon">
+                                <svg viewBox="0 0 24 24"><path d="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>
+                            </div>
+                            <span class="flow-text">YOUR MAC (WHISPER AI)</span>
+                        </div>
+                        <div class="flow-arrow">↓</div>
+                        <div class="flow-item">
+                            <div class="flow-icon">
+                                <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>
+                            </div>
+                            <span class="flow-text">YOUR FILES (~/HARDCOPY)</span>
+                        </div>
+                        <div class="flow-arrow blocked">✕</div>
+                        <div class="flow-item">
+                            <div class="flow-icon blocked">
+                                <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
+                            </div>
+                            <span class="flow-text" style="color: #ff5050;">CLOUD SERVERS (NEVER)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="download" id="download">
+        <div class="container">
+            <div class="section-label">GET STARTED</div>
+            <h2>DOWNLOAD</h2>
+            <p>Free and open source. No account required.</p>
+            <a href="https://github.com/wildkingsalmon/hardcopy/releases/latest" class="btn btn-primary">
+                DOWNLOAD FOR MACOS
+            </a>
+            <p class="system-req">Requires macOS 14.0+ (Sonoma) and Apple Silicon</p>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-links">
+                <a href="https://github.com/wildkingsalmon/hardcopy">GitHub</a>
+                <a href="https://github.com/wildkingsalmon/hardcopy/issues">Report Issue</a>
+                <a href="https://benjaminmorrison.com">benjaminmorrison.com</a>
+            </div>
+            <p class="copyright">Built by Benjamin Morrison. Powered by WhisperKit and Claude.</p>
+        </div>
+    </footer>
+</body>
+</html>
