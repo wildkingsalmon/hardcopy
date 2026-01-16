@@ -187,20 +187,28 @@ struct QueryView: View {
     }
 
     private func searchTranscripts(query: String) async -> [Recording] {
-        let transcriptsDir = FileManager.default.hardcopyTranscriptsDirectory
+        let notesDir = FileManager.default.hardcopyNotesDirectory
         let queryLower = query.lowercased()
 
-        guard let files = try? FileManager.default.contentsOfDirectory(
-            at: transcriptsDir,
-            includingPropertiesForKeys: [.contentModificationDateKey]
+        guard let folders = try? FileManager.default.contentsOfDirectory(
+            at: notesDir,
+            includingPropertiesForKeys: [.isDirectoryKey]
         ) else {
             return []
         }
 
         var scoredResults: [(recording: Recording, score: Int)] = []
 
-        for file in files where file.pathExtension == "md" {
-            guard let content = try? String(contentsOf: file, encoding: .utf8) else {
+        for folder in folders {
+            guard (try? folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
+                continue
+            }
+
+            let title = folder.lastPathComponent
+            let transcriptFilename = "\(title) - Transcript.md"
+            let transcriptURL = folder.appendingPathComponent(transcriptFilename)
+
+            guard let content = try? String(contentsOf: transcriptURL, encoding: .utf8) else {
                 continue
             }
 
@@ -220,24 +228,20 @@ struct QueryView: View {
                 score += 50
             }
 
+            // Bonus for title match
+            if title.lowercased().contains(queryLower) {
+                score += 30
+            }
+
             if score > 0 {
-                let filename = file.deletingPathExtension().lastPathComponent
-                let audioFilename = filename + ".m4a"
-                let audioURL = FileManager.default.hardcopyRecordingsDirectory
-                    .appendingPathComponent(audioFilename)
-
-                // Parse date from filename
-                let dateFormatter = DateFormatter()
-                dateFormatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-                let date = dateFormatter.date(from: String(filename.prefix(19))) ?? Date()
-
                 let recording = Recording(
                     id: UUID(),
-                    audioURL: audioURL,
-                    date: date,
+                    audioURL: FileManager.default.hardcopyRecordingsDirectory.appendingPathComponent("temp.m4a"),
+                    date: Date(),
                     duration: 0,
                     source: .microphone,
-                    transcriptURL: file
+                    title: title,
+                    transcriptURL: transcriptURL
                 )
 
                 scoredResults.append((recording, score))

@@ -33,6 +33,7 @@
 		UI008 /* TutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SRC056; };
 		UI009 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = SRC060; };
 		UI010 /* QueryWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = SRC070; };
+		UI012 /* PostRecordingWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = SRC080; };
 		RES001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = RES100; };
 		PKG001 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = PKG100; };
 /* End PBXBuildFile section */
@@ -65,6 +66,7 @@
 		SRC056 /* TutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialView.swift; sourceTree = "<group>"; };
 		SRC060 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
 		SRC070 /* QueryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueryWindow.swift; sourceTree = "<group>"; };
+		SRC080 /* PostRecordingWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostRecordingWindow.swift; sourceTree = "<group>"; };
 		RES100 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		RES101 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		RES102 /* Hardcopy.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Hardcopy.entitlements; sourceTree = "<group>"; };
@@ -163,8 +165,17 @@
 				GRP_ONBOARDING /* Onboarding */,
 				GRP_SETTINGS /* Settings */,
 				GRP_QUERY /* Query */,
+				GRP_POSTRECORDING /* PostRecording */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		GRP_POSTRECORDING /* PostRecording */ = {
+			isa = PBXGroup;
+			children = (
+				SRC080 /* PostRecordingWindow.swift */,
+			);
+			path = PostRecording;
 			sourceTree = "<group>";
 		};
 		GRP_MENUBAR /* MenuBar */ = {
@@ -315,6 +326,7 @@
 				UI008 /* TutorialView.swift in Sources */,
 				UI009 /* SettingsWindow.swift in Sources */,
 				UI010 /* QueryWindow.swift in Sources */,
+				UI012 /* PostRecordingWindow.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

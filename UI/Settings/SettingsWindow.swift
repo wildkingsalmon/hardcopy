@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsWindow: View {
-    @Environment(AppState.self) private var appState
+    @EnvironmentObject private var appState: AppState
 
     @State private var selectedInputSource: InputSource = SettingsStore.shared.defaultInputSource
     @State private var selectedModel: WhisperModel = SettingsStore.shared.whisperModel
@@ -359,5 +359,5 @@ struct AboutView: View {
 
 #Preview {
     SettingsWindow()
-        .environment(AppState())
+        .environmentObject(AppState())
 }

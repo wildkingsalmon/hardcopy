@@ -77,9 +77,8 @@ struct StorageLocationView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         FolderItem(name: "/recordings", description: "Audio files")
-                        FolderItem(name: "/transcripts", description: "Markdown transcripts")
-                        FolderItem(name: "/summaries", description: "AI summaries")
-                        FolderItem(name: "/templates", description: "Prompt templates")
+                        FolderItem(name: "/notes", description: "Transcripts & summaries")
+                        FolderItem(name: "/summary templates", description: "Prompt templates")
                     }
                 }
                 .padding(.top, 8)

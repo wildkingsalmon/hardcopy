@@ -1,6 +1,25 @@
 import Foundation
 import AppKit
-import Observation
+import Combine
+
+// Debug logging to file
+private func debugLog(_ message: String) {
+    let logFile = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Hardcopy/debug.log")
+    let timestamp = ISO8601DateFormatter().string(from: Date())
+    let line = "[\(timestamp)] \(message)\n"
+    if let data = line.data(using: .utf8) {
+        if FileManager.default.fileExists(atPath: logFile.path) {
+            if let handle = try? FileHandle(forWritingTo: logFile) {
+                handle.seekToEndOfFile()
+                handle.write(data)
+                handle.closeFile()
+            }
+        } else {
+            try? data.write(to: logFile)
+        }
+    }
+}
 
 enum InputSource: String, Codable {
     case microphone
@@ -14,29 +33,29 @@ enum RecordingState {
     case summarizing
 }
 
-@Observable
-final class AppState {
+final class AppState: ObservableObject {
     // MARK: - Recording State
-    var isRecording = false
-    var recordingState: RecordingState = .idle
-    var currentDuration: TimeInterval = 0
-    var selectedInputSource: InputSource = .microphone
+    @Published var isRecording = false
+    @Published var recordingState: RecordingState = .idle
+    @Published var currentDuration: TimeInterval = 0
+    @Published var selectedInputSource: InputSource = .microphone
 
     // MARK: - Templates
-    var availableTemplates: [Template] = []
-    var selectedTemplate: Template?
+    @Published var availableTemplates: [Template] = []
+    @Published var selectedTemplate: Template?
 
     // MARK: - Recordings
-    var recentRecordings: [Recording] = []
+    @Published var recentRecordings: [Recording] = []
 
     // MARK: - Progress
-    var transcriptionProgress: Double = 0
-    var isTranscribing = false
-    var isSummarizing = false
-    var statusMessage: String = ""
+    @Published var transcriptionProgress: Double = 0
+    @Published var isTranscribing = false
+    @Published var isSummarizing = false
+    @Published var statusMessage: String = ""
 
     // MARK: - Callbacks
     var onShowQueryWindow: (() -> Void)?
+    var onShowPostRecordingWindow: ((URL) -> Void)?
 
     // MARK: - Private
     private var audioRecorder: AudioRecorder?
@@ -84,6 +103,13 @@ final class AppState {
             recordingState = .recording
             currentDuration = 0
 
+            // Notify menu bar icon
+            NotificationCenter.default.post(
+                name: .recordingStateChanged,
+                object: nil,
+                userInfo: ["isRecording": true]
+            )
+
             // Play start sound
             if SettingsStore.shared.audioFeedbackEnabled {
                 playStartSound()
@@ -126,30 +152,49 @@ final class AppState {
 
             isRecording = false
 
-            // Create recording entry
-            if let recordingURL = currentRecordingURL {
-                let recording = Recording(
-                    id: UUID(),
-                    audioURL: recordingURL,
-                    date: Date(),
-                    duration: currentDuration,
-                    source: selectedInputSource
-                )
+            // Notify menu bar icon
+            NotificationCenter.default.post(
+                name: .recordingStateChanged,
+                object: nil,
+                userInfo: ["isRecording": false]
+            )
 
-                // Start transcription
-                await transcribe(recording: recording)
+            // Show post-recording window
+            if let recordingURL = currentRecordingURL {
+                onShowPostRecordingWindow?(recordingURL)
             }
         } catch {
             print("Failed to stop recording: \(error)")
             isRecording = false
+            NotificationCenter.default.post(
+                name: .recordingStateChanged,
+                object: nil,
+                userInfo: ["isRecording": false]
+            )
             recordingState = .idle
         }
+    }
+
+    // MARK: - Process Recording (called from post-recording window)
+
+    @MainActor
+    func processRecording(url: URL, title: String, template: Template?) async {
+        let recording = Recording(
+            id: UUID(),
+            audioURL: url,
+            date: Date(),
+            duration: currentDuration,
+            source: selectedInputSource,
+            title: title
+        )
+
+        await transcribe(recording: recording, customTitle: title, summaryTemplate: template)
     }
 
     // MARK: - Transcription
 
     @MainActor
-    private func transcribe(recording: Recording) async {
+    private func transcribe(recording: Recording, customTitle: String? = nil, summaryTemplate: Template? = nil) async {
         recordingState = .transcribing
         isTranscribing = true
         statusMessage = "Transcribing..."
@@ -166,10 +211,11 @@ final class AppState {
                 }
             )
 
-            // Save transcript
+            // Save transcript with custom title if provided
             let transcriptURL = try MarkdownWriter.writeTranscript(
                 transcript,
-                for: recording
+                for: recording,
+                customTitle: customTitle
             )
 
             // Update recording with transcript URL
@@ -184,10 +230,18 @@ final class AppState {
 
             isTranscribing = false
 
-            // Start summarization if API key is configured
-            if SettingsStore.shared.claudeAPIKey != nil {
-                await summarize(recording: updatedRecording, transcript: transcript)
+            // Start summarization if template is selected and API key is configured
+            if let template = summaryTemplate {
+                if SettingsStore.shared.claudeAPIKey != nil {
+                    debugLog("Starting summarization with template: \(template.name)")
+                    await summarize(recording: updatedRecording, transcript: transcript, template: template)
+                } else {
+                    debugLog("Skipping summary: No API key configured")
+                    recordingState = .idle
+                    statusMessage = "Transcription complete (no API key for summary)"
+                }
             } else {
+                debugLog("Skipping summary: No template selected")
                 recordingState = .idle
                 statusMessage = "Transcription complete"
             }
@@ -202,14 +256,13 @@ final class AppState {
     // MARK: - Summarization
 
     @MainActor
-    private func summarize(recording: Recording, transcript: Transcript) async {
+    private func summarize(recording: Recording, transcript: Transcript, template: Template) async {
         recordingState = .summarizing
         isSummarizing = true
         statusMessage = "Generating summary..."
 
         do {
             let claudeService = ClaudeService()
-            let template = selectedTemplate ?? Template.defaultTemplate
 
             let summary = try await claudeService.summarize(
                 transcript: transcript,
@@ -220,7 +273,8 @@ final class AppState {
             let summaryURL = try MarkdownWriter.writeSummary(
                 summary,
                 for: recording,
-                linkedTranscript: transcript
+                linkedTranscript: transcript,
+                customTitle: recording.title
             )
 
             var updatedRecording = recording
@@ -231,6 +285,7 @@ final class AppState {
                 recentRecordings[index] = updatedRecording
             }
 
+            debugLog("Summary written to: \(summaryURL.path)")
             isSummarizing = false
             recordingState = .idle
             statusMessage = "Summary complete"
@@ -238,7 +293,8 @@ final class AppState {
             // Show notification
             showCompletionNotification(for: updatedRecording)
         } catch {
-            print("Summarization failed: \(error)")
+            debugLog("Summarization failed: \(error)")
+            debugLog("Error details: \(String(describing: error))")
             isSummarizing = false
             recordingState = .idle
             statusMessage = "Summarization failed"

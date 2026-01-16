@@ -3,30 +3,44 @@ import SwiftUI
 @main
 struct HardcopyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @State private var isRecording = false
 
     var body: some Scene {
         Settings {
             SettingsWindow()
-                .environment(appDelegate.appState)
+                .environmentObject(appDelegate.appState)
         }
 
         MenuBarExtra {
-            MenuBarView()
-                .environment(appDelegate.appState)
+            MenuBarView(isRecordingBinding: $isRecording)
+                .environmentObject(appDelegate.appState)
+                .onReceive(NotificationCenter.default.publisher(for: .recordingStateChanged)) { notification in
+                    if let recording = notification.userInfo?["isRecording"] as? Bool {
+                        isRecording = recording
+                    }
+                }
         } label: {
-            MenuBarIcon(isRecording: appDelegate.appState.isRecording)
+            MenuBarIcon(isRecording: isRecording)
         }
     }
 }
 
+extension Notification.Name {
+    static let recordingStateChanged = Notification.Name("recordingStateChanged")
+}
+
 struct MenuBarView: View {
-    @Environment(AppState.self) private var appState
+    @EnvironmentObject private var appState: AppState
+    @Binding var isRecordingBinding: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if appState.isRecording {
                 Button {
-                    Task { await appState.stopRecording() }
+                    Task {
+                        await appState.stopRecording()
+                        isRecordingBinding = false
+                    }
                 } label: {
                     HStack {
                         Image(systemName: "stop.circle.fill")
@@ -35,19 +49,27 @@ struct MenuBarView: View {
                         Spacer()
                         Text(appState.formattedDuration)
                             .foregroundStyle(.secondary)
+                        Text("⌘⇧R")
+                            .foregroundStyle(.secondary)
+                            .font(.caption)
                     }
                 }
-                .keyboardShortcut("r", modifiers: [.command])
             } else {
                 Button {
-                    Task { await appState.startRecording() }
+                    Task {
+                        await appState.startRecording()
+                        isRecordingBinding = true
+                    }
                 } label: {
                     HStack {
                         Image(systemName: "record.circle")
                         Text("Start Recording")
+                        Spacer()
+                        Text("⌘⇧R")
+                            .foregroundStyle(.secondary)
+                            .font(.caption)
                     }
                 }
-                .keyboardShortcut("r", modifiers: [.command])
             }
 
             Divider()
@@ -143,7 +165,6 @@ struct MenuBarView: View {
                     Text("Settings...")
                 }
             }
-            .keyboardShortcut(",", modifiers: [.command])
 
             Divider()
 

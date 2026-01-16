@@ -15,16 +15,12 @@ extension FileManager {
         hardcopyDirectory.appendingPathComponent("recordings")
     }
 
-    var hardcopyTranscriptsDirectory: URL {
-        hardcopyDirectory.appendingPathComponent("transcripts")
-    }
-
-    var hardcopySummariesDirectory: URL {
-        hardcopyDirectory.appendingPathComponent("summaries")
+    var hardcopyNotesDirectory: URL {
+        hardcopyDirectory.appendingPathComponent("notes")
     }
 
     var hardcopyTemplatesDirectory: URL {
-        hardcopyDirectory.appendingPathComponent("templates")
+        hardcopyDirectory.appendingPathComponent("summary templates")
     }
 
     // MARK: - Setup
@@ -33,8 +29,7 @@ extension FileManager {
         let directories = [
             hardcopyDirectory,
             hardcopyRecordingsDirectory,
-            hardcopyTranscriptsDirectory,
-            hardcopySummariesDirectory,
+            hardcopyNotesDirectory,
             hardcopyTemplatesDirectory
         ]
 
@@ -67,7 +62,7 @@ extension FileManager {
             ("interview", DefaultTemplates.interview),
             ("lecture", DefaultTemplates.lecture),
             ("brainstorm", DefaultTemplates.brainstorm),
-            ("general", DefaultTemplates.general)
+            ("basic", DefaultTemplates.general)
         ]
 
         for (name, content) in defaultTemplates {
@@ -114,35 +109,45 @@ extension FileManager {
     // MARK: - Recordings
 
     func loadRecentRecordings() -> [Recording] {
-        let transcriptsDir = hardcopyTranscriptsDirectory
+        let notesDir = hardcopyNotesDirectory
 
-        guard let files = try? contentsOfDirectory(
-            at: transcriptsDir,
-            includingPropertiesForKeys: [.contentModificationDateKey, .creationDateKey]
+        // Get all subdirectories in notes/
+        guard let folders = try? contentsOfDirectory(
+            at: notesDir,
+            includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey]
         ) else {
             return []
         }
 
-        let recordings = files
-            .filter { $0.pathExtension == "md" }
-            .compactMap { url -> Recording? in
-                let filename = url.deletingPathExtension().lastPathComponent
-                let audioFilename = filename + ".m4a"
-                let audioURL = hardcopyRecordingsDirectory.appendingPathComponent(audioFilename)
+        let recordings = folders
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .compactMap { folderURL -> Recording? in
+                let title = folderURL.lastPathComponent
 
-                // Parse date from filename (YYYY-MM-DD_HH-MM-SS)
-                let dateFormatter = DateFormatter()
-                dateFormatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+                // Look for transcript file: "Title - Transcript.md"
+                let transcriptFilename = "\(title) - Transcript.md"
+                let transcriptURL = folderURL.appendingPathComponent(transcriptFilename)
 
-                // Extract date part from filename
-                let datePart = String(filename.prefix(19))
-                let date = dateFormatter.date(from: datePart) ?? Date()
+                guard fileExists(atPath: transcriptURL.path) else { return nil }
 
-                // Try to get duration from frontmatter
+                // Look for summary file: "Title - Summary.md"
+                let summaryFilename = "\(title) - Summary.md"
+                let summaryURL = folderURL.appendingPathComponent(summaryFilename)
+                let hasSummary = fileExists(atPath: summaryURL.path)
+
+                // Try to get date and duration from frontmatter
+                var date = Date()
                 var duration: TimeInterval = 0
-                if let content = try? String(contentsOf: url, encoding: .utf8) {
+                if let content = try? String(contentsOf: transcriptURL, encoding: .utf8) {
+                    date = parseDateFromFrontmatter(content) ?? Date()
                     duration = parseDurationFromFrontmatter(content)
                 }
+
+                // Guess audio filename from date
+                let dateFormatter = DateFormatter()
+                dateFormatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+                let audioFilename = dateFormatter.string(from: date) + ".m4a"
+                let audioURL = hardcopyRecordingsDirectory.appendingPathComponent(audioFilename)
 
                 return Recording(
                     id: UUID(),
@@ -150,8 +155,9 @@ extension FileManager {
                     date: date,
                     duration: duration,
                     source: .microphone,
-                    transcriptURL: url,
-                    summaryURL: findSummary(for: filename)
+                    title: title,
+                    transcriptURL: transcriptURL,
+                    summaryURL: hasSummary ? summaryURL : nil
                 )
             }
             .sorted { $0.date > $1.date }
@@ -159,9 +165,24 @@ extension FileManager {
         return Array(recordings.prefix(20))
     }
 
-    private func findSummary(for transcriptFilename: String) -> URL? {
-        let summaryURL = hardcopySummariesDirectory.appendingPathComponent(transcriptFilename + ".md")
-        return fileExists(atPath: summaryURL.path) ? summaryURL : nil
+    private func parseDateFromFrontmatter(_ content: String) -> Date? {
+        guard let frontmatterEnd = content.range(of: "---", range: content.index(content.startIndex, offsetBy: 3)..<content.endIndex) else {
+            return nil
+        }
+
+        let frontmatter = String(content[..<frontmatterEnd.lowerBound])
+
+        guard let dateLine = frontmatter.split(separator: "\n").first(where: { $0.hasPrefix("date:") }) else {
+            return nil
+        }
+
+        let dateValue = dateLine
+            .replacingOccurrences(of: "date:", with: "")
+            .trimmingCharacters(in: .whitespaces)
+
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: dateValue)
     }
 
     private func parseDurationFromFrontmatter(_ content: String) -> TimeInterval {

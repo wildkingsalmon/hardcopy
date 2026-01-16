@@ -6,6 +6,7 @@ struct Recording: Identifiable, Codable {
     let date: Date
     let duration: TimeInterval
     let source: InputSource
+    var title: String?
 
     var transcriptURL: URL?
     var summaryURL: URL?
@@ -13,6 +14,9 @@ struct Recording: Identifiable, Codable {
     // MARK: - Computed Properties
 
     var displayName: String {
+        if let title = title, !title.isEmpty {
+            return title
+        }
         let formatter = DateFormatter()
         formatter.dateFormat = "MMM d, HH:mm"
         return formatter.string(from: date)

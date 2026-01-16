@@ -115,7 +115,6 @@ final class SettingsStore: @unchecked Sendable {
     }
 
     // MARK: - Keychain Helpers
-    // Using Data Protection Keychain to avoid password prompts during development
 
     private func setKeychainValue(_ value: String, for key: String) {
         guard let data = value.data(using: .utf8) else { return }
@@ -123,18 +122,13 @@ final class SettingsStore: @unchecked Sendable {
         // Delete existing item first
         deleteKeychainValue(for: key)
 
-        var query: [String: Any] = [
+        let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrAccount as String: key,
             kSecAttrService as String: "com.hardcopy.app",
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked
         ]
-
-        // Use Data Protection Keychain (no password prompts)
-        if #available(macOS 10.15, *) {
-            query[kSecUseDataProtectionKeychain as String] = true
-        }
 
         let status = SecItemAdd(query as CFDictionary, nil)
         if status != errSecSuccess {
@@ -143,18 +137,13 @@ final class SettingsStore: @unchecked Sendable {
     }
 
     private func getKeychainValue(for key: String) -> String? {
-        var query: [String: Any] = [
+        let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrAccount as String: key,
             kSecAttrService as String: "com.hardcopy.app",
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
-
-        // Use Data Protection Keychain (no password prompts)
-        if #available(macOS 10.15, *) {
-            query[kSecUseDataProtectionKeychain as String] = true
-        }
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
@@ -169,16 +158,11 @@ final class SettingsStore: @unchecked Sendable {
     }
 
     private func deleteKeychainValue(for key: String) {
-        var query: [String: Any] = [
+        let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrAccount as String: key,
             kSecAttrService as String: "com.hardcopy.app"
         ]
-
-        // Use Data Protection Keychain
-        if #available(macOS 10.15, *) {
-            query[kSecUseDataProtectionKeychain as String] = true
-        }
 
         SecItemDelete(query as CFDictionary)
     }

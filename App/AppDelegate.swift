@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotkeyManager: HotkeyManager?
     private var onboardingWindowController: OnboardingWindowController?
     private var queryWindowController: QueryWindowController?
+    private var postRecordingWindowController: PostRecordingWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Setup directories
@@ -43,6 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Register for state changes
         appState.onShowQueryWindow = { [weak self] in
             self?.showQueryWindow()
+        }
+
+        appState.onShowPostRecordingWindow = { [weak self] recordingURL in
+            self?.showPostRecordingWindow(recordingURL: recordingURL)
         }
     }
 
@@ -89,6 +94,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             queryWindowController = QueryWindowController(appState: appState)
         }
         queryWindowController?.showWindow(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func showPostRecordingWindow(recordingURL: URL) {
+        postRecordingWindowController = PostRecordingWindowController(
+            appState: appState,
+            recordingURL: recordingURL,
+            onComplete: { [weak self] title, template in
+                guard let self = self else { return }
+                Task { @MainActor in
+                    await self.appState.processRecording(
+                        url: recordingURL,
+                        title: title,
+                        template: template
+                    )
+                }
+            }
+        )
+        postRecordingWindowController?.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
