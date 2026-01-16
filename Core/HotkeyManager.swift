@@ -60,10 +60,10 @@ final class HotkeyManager {
             &eventHandlerRef
         )
 
-        // Register hotkey: Cmd+Shift+R
-        // Key code 15 = 'R', cmdKey = 256, shiftKey = 512
+        // Register hotkey: Cmd+Shift+Space
+        // Key code 49 = Space, cmdKey = 256, shiftKey = 512
         let modifiers: UInt32 = UInt32(cmdKey | shiftKey)
-        let keyCode: UInt32 = 15
+        let keyCode: UInt32 = 49
 
         let status = RegisterEventHotKey(
             keyCode,
@@ -75,7 +75,7 @@ final class HotkeyManager {
         )
 
         if status == noErr {
-            print("Hotkey ⌘⇧R registered successfully")
+            print("Hotkey ⌘⇧Space registered successfully")
         } else {
             print("Failed to register hotkey: \(status)")
         }

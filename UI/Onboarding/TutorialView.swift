@@ -34,10 +34,10 @@ struct TutorialView: View {
                 HStack(spacing: 4) {
                     KeyCap(text: "⌘")
                     KeyCap(text: "⇧")
-                    KeyCap(text: "R")
+                    KeyCap(text: "␣")
                 }
 
-                Text("Press Cmd+Shift+R to start/stop recording")
+                Text("Press Cmd+Shift+Space to start/stop recording")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
@@ -59,7 +59,7 @@ struct TutorialView: View {
                         Text(appState.formattedDuration)
                             .font(.system(size: 36, weight: .medium, design: .monospaced))
 
-                        Text("Press ⌘⇧R to stop")
+                        Text("Press ⌘⇧␣ to stop")
                             .font(.system(.caption, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
@@ -71,7 +71,7 @@ struct TutorialView: View {
                             .tracking(1)
                             .foregroundStyle(.secondary)
 
-                        Text("Press ⌘⇧R to test")
+                        Text("Press ⌘⇧␣ to test")
                             .font(.system(.body, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
