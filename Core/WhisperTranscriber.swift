@@ -68,19 +68,22 @@ actor WhisperTranscriber {
         var segments: [TranscriptSegment] = []
         for result in results {
             for segment in result.segments {
+                let cleanedText = cleanWhisperTokens(segment.text)
+                guard !cleanedText.isEmpty else { continue }
                 let transcriptSegment = TranscriptSegment(
                     startTime: Double(segment.start),
                     endTime: Double(segment.end),
-                    text: segment.text.trimmingCharacters(in: CharacterSet.whitespaces)
+                    text: cleanedText
                 )
                 segments.append(transcriptSegment)
             }
         }
 
-        let fullText = results
-            .map { $0.text }
-            .joined(separator: " ")
-            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
+        let fullText = cleanWhisperTokens(
+            results
+                .map { $0.text }
+                .joined(separator: " ")
+        )
 
         // Get audio duration
         let duration = try await getAudioDuration(url: audioURL)
@@ -99,6 +102,57 @@ actor WhisperTranscriber {
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
         return CMTimeGetSeconds(duration)
+    }
+
+    /// Removes WhisperKit special tokens from transcription text
+    private func cleanWhisperTokens(_ text: String) -> String {
+        var cleaned = text
+
+        // Remove special tokens like <|startoftranscript|>, <|en|>, <|transcribe|>, <|notimestamps|>, <|endoftext|>
+        let specialTokens = [
+            "<|startoftranscript|>",
+            "<|endoftranscript|>",
+            "<|transcribe|>",
+            "<|translate|>",
+            "<|notimestamps|>",
+            "<|endoftext|>",
+            "<|en|>",
+            "<|zh|>",
+            "<|de|>",
+            "<|es|>",
+            "<|ru|>",
+            "<|ko|>",
+            "<|fr|>",
+            "<|ja|>",
+            "<|pt|>",
+            "<|tr|>",
+            "<|pl|>",
+            "<|nl|>",
+            "<|it|>"
+        ]
+
+        for token in specialTokens {
+            cleaned = cleaned.replacingOccurrences(of: token, with: "")
+        }
+
+        // Remove timestamp tokens like <|0.00|>, <|7.46|>, etc.
+        let timestampPattern = #"<\|\d+\.\d+\|>"#
+        if let regex = try? NSRegularExpression(pattern: timestampPattern) {
+            cleaned = regex.stringByReplacingMatches(
+                in: cleaned,
+                range: NSRange(cleaned.startIndex..., in: cleaned),
+                withTemplate: ""
+            )
+        }
+
+        // Clean up extra whitespace
+        cleaned = cleaned
+            .components(separatedBy: .whitespaces)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return cleaned
     }
 
     // MARK: - Model Management
